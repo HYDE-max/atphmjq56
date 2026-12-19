@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>月間収支シミュレーター</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #059669;
+      --lock-bg: #f3f4f6;
+      --lock-text: #4b5563;
+      --unlock-bg: #ecfdf5;
+      --unlock-text: #065f46;
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    header {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      margin: 0;
+    }
+
+    .mode-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--lock-bg);
+      color: var(--lock-text);
+    }
+
+    .mode-badge.edit {
+      background: var(--unlock-bg);
+      color: var(--unlock-text);
+    }
+
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input[type="password"],
+    input[type="text"],
+    input[type="number"] {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:disabled,
+    input[readonly] {
+      background: #f9fafb;
+      color: var(--muted);
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    button {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: #e5e7eb;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #d1d5db;
+    }
+
+    .btn-danger {
+      background: #fee2e2;
+      color: var(--danger);
+      padding: 6px 10px;
+      font-size: 0.85rem;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #fecaca;
+    }
+
+    .summary-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+
+    .summary-item label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .summary-item .value {
+      font-size: 1.2rem;
+      font-weight: 700;
+    }
+
+    .summary-item .value.positive {
+      color: var(--success);
+    }
+
+    .summary-item .value.negative {
+      color: var(--danger);
+    }
+
+    .income-input {
+      width: 100%;
+      font-weight: 700;
+      font-size: 1.05rem;
+    }
+
+    .item-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+
+    .item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .item-name-input {
+      flex: 1;
+      min-width: 120px;
+      font-weight: 600;
+    }
+
+    .item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .item-meta input[type="number"] {
+      width: 96px;
+      padding: 6px 8px;
+      font-size: 0.9rem;
+    }
+
+    .slider-wrap {
+      margin-top: 8px;
+    }
+
+    .amount-display {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .amount-badge {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      margin: 4px 0;
+      cursor: pointer;
+    }
+
+    input[type="range"]:disabled {
+      cursor: not-allowed;
+      pointer-events: none;
+      opacity: 0.6;
+    }
+
+    .ticks-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-top: 8px;
+      padding: 4px 2px;
+    }
+
+    .ticks-container.locked {
+      pointer-events: none;
+      opacity: 0.55;
+    }
+
+    .tick-dot-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      user-select: none;
+      padding: 2px;
+    }
+
+    .tick-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      border: 2px solid #fff;
+      box-shadow: 0 0 0 1px #94a3b8;
+      transition: transform 0.12s, background 0.12s;
+    }
+
+    .tick-dot-wrap:hover .tick-dot {
+      transform: scale(1.25);
+      background: #60a5fa;
+    }
+
+    .tick-dot.active {
+      background: var(--primary);
+      box-shadow: 0 0 0 2px #93c5fd;
+    }
+
+    .tick-label {
+      font-size: 0.65rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .add-section {
+      display: flex;
+      justify-content: center;
+      margin: 16px 0;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #111827;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      opacity: 1;
+    }
+
+    .edit-only {
+      display: none;
+    }
+
+    body.edit-mode .edit-only {
+      display: inline-flex;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-top">
+        <h1>月間収支シミュレーター</h1>
+        <span id="modeBadge" class="mode-badge">🔒 閲覧のみモード</span>
+      </div>
+      <div class="controls-row">
+        <div id="unlockControls" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input id="passwordInput" type="password" placeholder="パスワードを入力" />
+          <button id="unlockBtn" class="btn-primary">編集を解除</button>
+        </div>
+        <button id="lockBtn" class="btn-secondary edit-only">🔒 ロックする</button>
+        <button id="shareBtn" class="btn-secondary" style="margin-left:auto;">共有URLをコピー</button>
+      </div>
+    </header>
+
+    <section class="summary-card">
+      <div class="summary-item">
+        <label for="incomeInput">月の収入（円）</label>
+        <input id="incomeInput" class="income-input" type="number" step="1000" min="0" />
+      </div>
+      <div class="summary-item">
+        <label>支出合計</label>
+        <div id="totalExpense" class="value">0円</div>
+      </div>
+      <div class="summary-item">
+        <label>残り（収支差額）</label>
+        <div id="balanceValue" class="value positive">0円</div>
+      </div>
+    </section>
+
+    <main id="itemsList"></main>
+
+    <div class="add-section">
+      <button id="addItemBtn" class="btn-primary edit-only">＋ 項目を追加</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const PASSWORD_CORRECT = "財務管理2028";
+    const STORAGE_KEY = "monthly_budget_simulator_v1";
+    const STEP = 5000;
+
+    let isEditMode = false;
+
+    const defaultData = {
+      income: 200000,
+      items: [
+        { id: "i1", name: "家賃・共益費", amount: 50000, max: 100000 },
+        { id: "i2", name: "食費", amount: 30000, max: 80000 },
+        { id: "i3", name: "光熱費・通信費", amount: 15000, max: 50000 },
+        { id: "i4", name: "日用品・雑費", amount: 10000, max: 50000 },
+        { id: "i5", name: "貯金・予備費", amount: 30000, max: 100000 }
+      ]
+    };
+
+    let state = loadInitialState();
+
+    const modeBadge = document.getElementById("modeBadge");
+    const unlockControls = document.getElementById("unlockControls");
+    const passwordInput = document.getElementById("passwordInput");
+    const unlockBtn = document.getElementById("unlockBtn");
+    const lockBtn = document.getElementById("lockBtn");
+    const shareBtn = document.getElementById("shareBtn");
+    const incomeInput = document.getElementById("incomeInput");
+    const totalExpenseEl = document.getElementById("totalExpense");
+    const balanceValueEl = document.getElementById("balanceValue");
+    const itemsListEl = document.getElementById("itemsList");
+    const addItemBtn = document.getElementById("addItemBtn");
+    const toastEl = document.getElementById("toast");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 2200);
+    }
+
+    function encodeData(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeData(str) {
+      try {
+        let base64 = str.replace(/-/g, "+").replace(/_/g, "/");
+        while (base64.length % 4) base64 += "=";
+        const bin = atob(base64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const json = new TextDecoder().decode(bytes);
+        const parsed = JSON.parse(json);
+        if (parsed && typeof parsed.income === "number" && Array.isArray(parsed.items)) {
+          return parsed;
+        }
+      } catch (e) {
+        return null;
+      }
+      return null;
+    }
+
+    function loadInitialState() {
+      const hash = window.location.hash;
+      if (hash && hash.startsWith("#data=")) {
+        const encoded = hash.slice(6);
+        const decoded = decodeData(encoded);
+        if (decoded) return decoded;
+      }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed.income === "number" && Array.isArray(parsed.items)) {
+            return parsed;
+          }
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultData));
+    }
+
+    function saveState() {
+      if (!isEditMode) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function formatYen(n) {
+      return Number(n || 0).toLocaleString("ja-JP") + "円";
+    }
+
+    function updateSummary() {
+      const total = state.items.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+      const balance = Number(state.income || 0) - total;
+      totalExpenseEl.textContent = formatYen(total);
+      balanceValueEl.textContent = formatYen(balance);
+      balanceValueEl.className = "value " + (balance >= 0 ? "positive" : "negative");
+    }
+
+    function updateModeUI() {
+      if (isEditMode) {
+        document.body.classList.add("edit-mode");
+        modeBadge.textContent = "🔓 編集モード";
+        modeBadge.classList.add("edit");
+        unlockControls.style.display = "none";
+        incomeInput.disabled = false;
+        incomeInput.readOnly = false;
+        addItemBtn.disabled = false;
+      } else {
+        document.body.classList.remove("edit-mode");
+        modeBadge.textContent = "🔒 閲覧のみモード";
+        modeBadge.classList.remove("edit");
+        unlockControls.style.display = "flex";
+        incomeInput.disabled = true;
+        incomeInput.readOnly = true;
+        addItemBtn.disabled = true;
+      }
+      renderItems();
+    }
+
+    function renderItems() {
+      incomeInput.value = state.income;
+      itemsListEl.innerHTML = "";
+
+      state.items.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "item-card";
+
+        const maxVal = Math.max(STEP, Number(item.max) || 50000);
+        const curVal = Math.min(Math.max(0, Number(item.amount) || 0), maxVal);
+        item.max = maxVal;
+        item.amount = curVal;
+
+        // Header
+        const header = document.createElement("div");
+        header.className = "item-header";
+
+        const nameInput = document.createElement("input");
+        nameInput.type = "text";
+        nameInput.className = "item-name-input";
+        nameInput.value = item.name;
+        nameInput.disabled = !isEditMode;
+        nameInput.readOnly = !isEditMode;
+        nameInput.addEventListener("input", () => {
+          if (!isEditMode) return;
+          item.name = nameInput.value;
+          saveState();
+        });
+
+        const meta = document.createElement("div");
+        meta.className = "item-meta";
+
+        const maxLabel = document.createElement("span");
+        maxLabel.textContent = "上限:";
+
+        const maxInput = document.createElement("input");
+        maxInput.type = "number";
+        maxInput.step = String(STEP);
+        maxInput.min = String(STEP);
+        maxInput.value = maxVal;
+        maxInput.disabled = !isEditMode;
+        maxInput.readOnly = !isEditMode;
+        maxInput.addEventListener("change", () => {
+          if (!isEditMode) return;
+          const nextMax = Math.max(STEP, Math.round((Number(maxInput.value) || STEP) / STEP) * STEP);
+          item.max = nextMax;
+          if (item.amount > nextMax) item.amount = nextMax;
+          saveState();
+          renderItems();
+          updateSummary();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "btn-danger edit-only";
+        delBtn.textContent = "削除";
+        delBtn.disabled = !isEditMode;
+        delBtn.addEventListener("click", () => {
+          if (!isEditMode) return;
+          state.items.splice(idx, 1);
+          saveState();
+          renderItems();
+          updateSummary();
+        });
+
+        meta.appendChild(maxLabel);
+        meta.appendChild(maxInput);
+        meta.appendChild(delBtn);
+
+        header.appendChild(nameInput);
+        header.appendChild(meta);
+        card.appendChild(header);
+
+        // Slider area
+        const sliderWrap = document.createElement("div");
+        sliderWrap.className = "slider-wrap";
+
+        const amountDisplay = document.createElement("div");
+        amountDisplay.className = "amount-display";
+
+        const amountBadge = document.createElement("span");
+        amountBadge.className = "amount-badge";
+        amountBadge.textContent = formatYen(curVal);
+
+        const amountInput = document.createElement("input");
+        amountInput.type = "number";
+        amountInput.step = "1000";
+        amountInput.min = "0";
+        amountInput.max = String(maxVal);
+        amountInput.value = curVal;
+        amountInput.style.width = "110px";
+        amountInput.disabled = !isEditMode;
+        amountInput.readOnly = !isEditMode;
+
+        const range = document.createElement("input");
+        range.type = "range";
+        range.min = "0";
+        range.max = String(maxVal);
+        range.step = "1000";
+        range.value = curVal;
+        range.disabled = !isEditMode;
+
+        const ticks = document.createElement("div");
+        ticks.className = "ticks-container" + (isEditMode ? "" : " locked");
+
+        function updateActiveDots(val) {
+          ticks.querySelectorAll(".tick-dot").forEach((dot) => {
+            const dotVal = Number(dot.dataset.val);
+            dot.classList.toggle("active", dotVal === Number(val));
+          });
+        }
+
+        function applyAmount(nextVal) {
+          if (!isEditMode) return;
+          const clamped = Math.min(Math.max(0, Number(nextVal) || 0), item.max);
+          item.amount = clamped;
+          range.value = clamped;
+          amountInput.value = clamped;
+          amountBadge.textContent = formatYen(clamped);
+          updateActiveDots(clamped);
+          saveState();
+          updateSummary();
+        }
+
+        range.addEventListener("input", () => applyAmount(range.value));
+        amountInput.addEventListener("change", () => applyAmount(amountInput.value));
+
+        amountDisplay.appendChild(amountBadge);
+        amountDisplay.appendChild(amountInput);
+
+        // 5,000円刻みのタップ可能な目盛り点
+        const numTicks = Math.floor(maxVal / STEP);
+        const showEveryLabel = numTicks > 12 ? 2 : 1;
+        for (let i = 0; i <= numTicks; i++) {
+          const v = i * STEP;
+          const dotWrap = document.createElement("div");
+          dotWrap.className = "tick-dot-wrap";
+          dotWrap.title = formatYen(v);
+
+          const dot = document.createElement("div");
+          dot.className = "tick-dot" + (v === curVal ? " active" : "");
+          dot.dataset.val = String(v);
+
+          const lbl = document.createElement("span");
+          lbl.className = "tick-label";
+          if (i === 0 || i === numTicks || i % showEveryLabel === 0) {
+            lbl.textContent = v === 0 ? "0" : (v / 10000).toFixed(v % 10000 === 0 ? 0 : 1) + "万";
+          } else {
+            lbl.textContent = "";
+          }
+
+          dotWrap.appendChild(dot);
+          dotWrap.appendChild(lbl);
+
+          dotWrap.addEventListener("click", () => {
+            if (!isEditMode) return;
+            applyAmount(v);
+          });
+
+          ticks.appendChild(dotWrap);
+        }
+
+        sliderWrap.appendChild(amountDisplay);
+        sliderWrap.appendChild(range);
+        sliderWrap.appendChild(ticks);
+        card.appendChild(sliderWrap);
+
+        itemsListEl.appendChild(card);
+      });
+
+      updateSummary();
+    }
+
+    incomeInput.addEventListener("input", () => {
+      if (!isEditMode) return;
+      state.income = Math.max(0, Number(incomeInput.value) || 0);
+      saveState();
+      updateSummary();
+    });
+
+    unlockBtn.addEventListener("click", () => {
+      if (passwordInput.value === PASSWORD_CORRECT) {
+        isEditMode = true;
+        passwordInput.value = "";
+        updateModeUI();
+        showToast("編集モードを解除しました");
+      } else {
+        showToast("パスワードが違います");
+      }
+    });
+
+    passwordInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") unlockBtn.click();
+    });
+
+    lockBtn.addEventListener("click", () => {
+      isEditMode = false;
+      updateModeUI();
+      showToast("閲覧のみモードにロックしました");
+    });
+
+    addItemBtn.addEventListener("click", () => {
+      if (!isEditMode) return;
+      state.items.push({
+        id: "i_" + Date.now(),
+        name: "新しい項目",
+        amount: 0,
+        max: 50000
+      });
+      saveState();
+      renderItems();
+      updateSummary();
+    });
+
+    shareBtn.addEventListener("click", async () => {
+      const base = window.location.href.split("#")[0];
+      const url = base + "#data=" + encodeData(state);
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast("共有URLをコピーしました");
+      } catch (e) {
+        prompt("このURLをコピーしてください:", url);
+      }
+    });
+
+    updateModeUI();
+  </script>
+</body>
+</html>
